@@ -1,42 +1,19 @@
-% Per-run composition of the 256 emitted tokens. Data: APOTELESMATA tokens.csv.
+% campaign A, composition of the emitted tokens per run. data: greedy/*-r1/tokens.csv
 \begin{tikzpicture}
 \begin{axis}[
-  ybar stacked,
-  bar width=11.5pt,
-  width=0.88\textwidth,
-  height=6.4cm,
-  scale only axis,
-  ymin=0,
-  ymax=256,
-  xtick={1,2,3,4,5,6,7},
-  xticklabels={AR, M2, M4, M8, H2, H4, H8},
-  xticklabel style={font=\footnotesize},
-  ylabel={εκπεμπόμενα tokens},
-  label style={font=\small},
-  tick label style={font=\footnotesize},
-  enlarge x limits=0.08,
-  legend style={
-    font=\footnotesize,
-    draw=none,
-    legend columns=4,
-    at={(0.5,-0.22)},
-    anchor=north,
-    /tikz/every even column/.append style={column sep=0.7cm},
-  },
+  ybar stacked, bar width=11.5pt, width=0.88\textwidth, height=6.4cm, scale only axis,
+  ymin=0, ymax=256,
+  xtick={1,2,3,4,5,6,7,8,9,10}, xticklabels={AR, M2, M4, M8, H2, H4, H8, N2, N4, N8},
+  xticklabel style={font=\footnotesize}, ylabel={εκπεμπόμενα tokens},
+  label style={font=\small}, tick label style={font=\footnotesize}, enlarge x limits=0.06,
+  legend style={font=\footnotesize, draw=none, legend columns=4, at={(0.5,-0.22)}, anchor=north,
+    /tikz/every even column/.append style={column sep=0.7cm}},
   legend cell align=left,
 ]
-\addplot[fill=arC!70, draw=arC] coordinates {
-  (1,256) (2,100) (3,69) (4,50) (5,88) (6,58) (7,37)
-};
-\addplot[fill=tgtC!80, draw=tgtC] coordinates {
-  (1,0) (2,74) (3,130) (4,165) (5,77) (6,133) (7,177)
-};
-\addplot[fill=rejC!75, draw=rejC] coordinates {
-  (1,0) (2,8) (3,19) (4,25) (5,28) (6,26) (7,21)
-};
-\addplot[fill=bonC!70, draw=bonC] coordinates {
-  (1,0) (2,74) (3,38) (4,16) (5,63) (6,39) (7,21)
-};
+\addplot[fill=arC!70, draw=arC] coordinates {(1,256) (2,0) (3,0) (4,0) (5,0) (6,0) (7,0) (8,199) (9,194) (10,195)};
+\addplot[fill=tgtC!80, draw=tgtC] coordinates {(1,0) (2,161) (3,188) (4,209) (5,152) (6,184) (7,206) (8,17) (9,18) (10,19)};
+\addplot[fill=rejC!75, draw=rejC] coordinates {(1,0) (2,19) (3,26) (4,31) (5,33) (6,30) (7,34) (8,36) (9,42) (10,41)};
+\addplot[fill=bonC!70, draw=bonC] coordinates {(1,0) (2,76) (3,42) (4,16) (5,71) (6,42) (7,16) (8,4) (9,2) (10,1)};
 \legend{\texttt{ar} (κενή πρόταση), \texttt{draft}, \texttt{correction}, \texttt{bonus}}
 \end{axis}
 \end{tikzpicture}
