@@ -31,3 +31,4 @@ spectre/presentation/png/
 *.synctex.gz.sum.synctex
 _region_.tex
 auto/
+*.synctex(busy)
