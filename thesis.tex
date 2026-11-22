@@ -141,33 +141,24 @@ hypertexnames=false]{hyperref}
 
 \begin{titlepage}
   \centering
-  {\scshape\LARGE Democritus University of Thrace\par}
-  \vspace{0.4cm}
-  {\scshape\large Department of Electrical and Computer Engineering\par}
-  \vfill
-  {\large Master's Thesis\par}
-  \vspace{1.0cm}
-  \rule{\linewidth}{0.4pt}\\[0.7\baselineskip]
-  {\huge\bfseries Optimizing Text Generation with Large Language
+  \setstretch{1.15}
+  % Greek logo: figures/duth-ece-logo-gr.png
+  \vspace*{2cm}
+  \includegraphics[width=0.8\linewidth]{figures/duth-ece-logo-en.png}\par
+  \vspace{3cm}
+  {\LARGE\bfseries Optimizing Text Generation with Large Language
   Models via Speculative Sampling\par}
-  \vspace{0.7\baselineskip}
-  \rule{\linewidth}{0.4pt}\par
   \vspace{2.5cm}
-  \begin{minipage}[t]{0.45\textwidth}
-    \raggedright
-    {\itshape Author:}\\[0.3em]
-    Petros Sideris
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.45\textwidth}
-    \raggedleft
-    {\itshape Supervisor:}\\[0.3em]
-    Prof.\ Pavlos S.\ Efraimidis\\
-    {\footnotesize Department of ECE, DUTH}
-  \end{minipage}
+  {\Huge Master's Thesis\par}
+  \vspace{1.5cm}
+  {\LARGE\bfseries Petros Sideris\par}
   \vfill
-  {Xanthi, Greece\par}
-  {\monthyear\par}
+  {\raggedright\large\textbf{Supervisor:} Prof.\ Pavlos S.\ Efraimidis\par}
+  \vspace{2.5cm}
+  {\large Xanthi, \monthyear\par}
 \end{titlepage}
+% blank back of the title page (titlepage resets the counter, fooling openright)
+\null\thispagestyle{empty}\clearpage
 
 \pagenumbering{roman}
 
