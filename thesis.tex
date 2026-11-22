@@ -1,23 +1,16 @@
-\documentclass[a4paper,12pt]{report}
+% print layout: chapters open on right-hand pages
+\documentclass[a4paper,12pt,twoside,openright]{report}
 
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{amsthm}
 \usepackage{fontspec}
 \usepackage{unicode-math}
-\setmainfont{NewCM10-Regular.otf}[
-  BoldFont       = NewCM10-Bold.otf,
-  ItalicFont     = NewCM10-Italic.otf,
-BoldItalicFont = NewCM10-BoldItalic.otf]
-\setsansfont{NewCMSans10-Regular.otf}[
-  BoldFont       = NewCMSans10-Bold.otf,
-  ItalicFont     = NewCMSans10-Oblique.otf,
-BoldItalicFont = NewCMSans10-BoldOblique.otf]
-\setmonofont{NewCMMono10-Regular.otf}[
-  BoldFont       = NewCMMono10-Bold.otf,
-  ItalicFont     = NewCMMono10-Italic.otf,
-BoldItalicFont = NewCMMono10-BoldOblique.otf]
-\setmathfont{NewCMMath-Regular.otf}
+% Times look (Liberation Serif = Times New Roman metrics, with Greek)
+\setmainfont{Liberation Serif}
+\setsansfont{Liberation Sans}
+\setmonofont{Liberation Mono}[Scale=MatchLowercase]
+\setmathfont{texgyretermes-math.otf}
 \usepackage[english,greek]{babel}
 \addto\captionsgreek{%
   \renewcommand{\tablename}{Πίνακας}%
@@ -27,11 +20,28 @@ BoldItalicFont = NewCMMono10-BoldOblique.otf]
 }
 \usepackage{microtype}
 \usepackage{setspace}
-\setstretch{1.2}
+\setstretch{1.5}
+\usepackage{indentfirst}
+% keeps unbreakable words (\texttt{...}) out of the margin
+\setlength{\emergencystretch}{2em}
+
+% chapter headings: «Κεφάλαιο N» above the title
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\Huge\raggedright}
+  {\chaptertitlename\ \thechapter}{1.2em}{}
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\bfseries\Huge\raggedright}{}{0pt}{}
+\titlespacing*{\chapter}{0pt}{60pt}{40pt}
+\titleformat{\section}
+  {\normalfont\bfseries\Large}{\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\bfseries\large}{\thesubsection}{1em}{}
 
 \usepackage[a4paper,left=3cm,right=3cm,top=2.5cm,bottom=2.5cm,headheight=15pt]%
 {geometry}
 \usepackage{fancyhdr}
+\usepackage{emptypage}
 \usepackage{graphicx}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,fit,babel}
@@ -111,8 +121,10 @@ hypertexnames=false]{hyperref}
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\nouppercase{\leftmark}}
-\fancyhead[R]{\thepage}
+\fancyhead[LE]{\thepage}
+\fancyhead[RE]{\itshape\nouppercase{\leftmark}}
+\fancyhead[LO]{\itshape\nouppercase{\rightmark}}
+\fancyhead[RO]{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \fancypagestyle{plain}{%
   \fancyhf{}%
@@ -160,6 +172,7 @@ hypertexnames=false]{hyperref}
 \pagenumbering{roman}
 
 \chapter*{Περίληψη}
+\markboth{Περίληψη}{Περίληψη}
 \addcontentsline{toc}{chapter}{Περίληψη}
 
 Η αυτοπαλινδρομική (autoregressive) παραγωγή κειμένου από μεγάλα γλωσσικά
@@ -210,6 +223,7 @@ token. Το n-gram lookup χωρίς πρόχειρο μοντέλο ήταν β
 
 \begin{otherlanguage}{english}
   \chapter*{Abstract}
+  \markboth{Abstract}{Abstract}
   \addcontentsline{toc}{chapter}{Abstract}
 
   Autoregressive text generation with large language models is sequential:
@@ -252,6 +266,7 @@ token. Το n-gram lookup χωρίς πρόχειρο μοντέλο ήταν β
 \end{otherlanguage}
 
 \chapter*{Ευχαριστίες}
+\markboth{Ευχαριστίες}{Ευχαριστίες}
 \addcontentsline{toc}{chapter}{Ευχαριστίες}
 
 Ευχαριστώ τον επιβλέποντα καθηγητή κ.\ Παύλο Σ.\ Εφραιμίδη για την καθοδήγηση
@@ -270,6 +285,7 @@ token. Το n-gram lookup χωρίς πρόχειρο μοντέλο ήταν β
 \listoffigures
 
 \clearpage
+\cleardoublepage
 \pagenumbering{arabic}
 \chapter{Εισαγωγή}
 \label{ch:intro}
