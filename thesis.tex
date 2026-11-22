@@ -520,9 +520,6 @@ Lean~\cite{moura2021lean4}. Οι αυτοέλεγχοι δείχνουν ότι 
 \chapter{Θεωρητικό υπόβαθρο}
 \label{ch:background}
 
-Το κεφάλαιο περιορίζεται σε ό,τι χρειάζεται για να διαβαστούν η υλοποίηση, οι
-μετρικές και τα αποτελέσματα. Δεν είναι επισκόπηση των Transformers.
-
 \section{Ορολογία και συμβολισμός}
 \label{sec:terminology}
 
@@ -536,11 +533,12 @@ Lean~\cite{moura2021lean4}. Οι αυτοέλεγχοι δείχνουν ότι 
     Σύμβολο ή όρος      & Αγγλικά               & Σημασία
     \\
     \midrule
-    \(p(\cdot\mid h)\)  & target distribution   & κατανομή του
-    μοντέλου-στόχου μετά το πρόθεμα \(h\)
+    \(p(\cdot\mid h)\)  & target distribution   & κατανομή πιθανότητας
+    του μοντέλου-στόχου για το επόμενο token, δεδομένου του προθέματος
+    \(h\), δηλαδή του prompt μαζί με τα tokens που έχουν ήδη παραχθεί
     \\
-    \(q(\cdot\mid h)\)  & draft distribution    & κατανομή του drafter
-    στο ίδιο πρόθεμα
+    \(q(\cdot\mid h)\)  & draft distribution    & η αντίστοιχη κατανομή
+    του drafter για το ίδιο πρόθεμα \(h\)
     \\
     \(k\), \(n_{\max}\) & draft length          & μέγιστος αριθμός
     προτεινόμενων tokens ανά γύρο
@@ -565,6 +563,10 @@ Lean~\cite{moura2021lean4}. Οι αυτοέλεγχοι δείχνουν ότι 
     \\
     \(\tilde p\)        & residual distribution & κανονικοποιημένη
     \(\max(0,p-q)\), από την οποία παίρνεται το token μετά από απόρριψη
+    \\
+    greedy              & greedy decoding       & επιλογή του
+    πιθανότερου επόμενου token, \(\arg\max_x p(x\mid h)\), σε κάθε βήμα·
+    χωρίς τυχαιότητα, άρα ίδιο prompt δίνει πάντα ίδια έξοδο
     \\
     \bottomrule
   \end{tabular}
