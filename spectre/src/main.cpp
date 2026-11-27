@@ -774,10 +774,12 @@ static llama_token pick_token_from_residual(const std::vector<llama_token_data> 
   return residual.back().id;
 }
 
-static bool should_accept_token(const VerificationState &state, std::mt19937 &rng) {
+static bool should_accept_token(const VerificationState &state) {
   // argmax
-  if (!state.position.has_value()) return state.draft == state.target;
+  return state.draft == state.target;
+}
 
+static bool should_accept_token(const VerificationState &state, std::mt19937 &rng) {
   const auto &p_d = state.p_draft;
   const auto &q_d = state.q_draft;
 
@@ -1221,7 +1223,7 @@ struct SpectreTests {
             return llama_token{7};
           },
           [&](const VerificationState &state) {
-            return should_accept_token({state.draft, state.target}, rng);
+            return should_accept_token(state);
           });
       check(r.kind == VerificationKind::Autoregressive, "empty_is_ar");
       check(r.target_token == 7, "empty_target");
@@ -1236,7 +1238,7 @@ struct SpectreTests {
             return llama_token{i == 0 ? 9 : 1};
           },
           [&](const VerificationState &state) {
-            return should_accept_token({state.draft, state.target}, rng);
+            return should_accept_token(state);
           });
       check(r.kind == VerificationKind::Correction, "reject0_kind");
       check(r.target_token == 9, "reject0_token");
@@ -1251,7 +1253,7 @@ struct SpectreTests {
             return llama_token{i < 2 ? static_cast<llama_token>(i + 1) : 9};
           },
           [&](const VerificationState &state) {
-            return should_accept_token({state.draft, state.target}, rng);
+            return should_accept_token(state);
           });
       check(r.kind == VerificationKind::Correction, "reject2_kind");
       check(r.rejected_proposal_index == 2, "reject2_index");
@@ -1265,7 +1267,7 @@ struct SpectreTests {
             return llama_token{i < 2 ? static_cast<llama_token>(i + 1) : 99};
           },
           [&](const VerificationState &state) {
-            return should_accept_token({state.draft, state.target}, rng);
+            return should_accept_token(state);
           });
       check(r.kind == VerificationKind::Bonus, "bonus_kind");
       check(r.target_token == 99, "bonus_token");
@@ -2757,7 +2759,7 @@ private:
 
           if (algorithm == SpeculationAlgorithm::DraftBased && params.rejection_sampling_is_enabled()) {
             if (*i >= q.size()) {
-              return should_accept_token({d, t}, rng);
+              return should_accept_token({d, t, i});
             }
 
             const auto &m = q.at(static_cast<std::size_t>(*i));
@@ -2788,7 +2790,7 @@ private:
                                        rng);
           }
 
-          return should_accept_token({d, t}, rng);
+          return should_accept_token({d, t, i});
         });
   }
 
