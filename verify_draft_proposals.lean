@@ -56,8 +56,8 @@ namespace verify_draft_proposals
 theorem skip_approved_prefix_helper
   (proposals : Proposals) (accumulator : LlamaTokens) (accepted : LlamaTokens) (index : Nat)
   (rest : LlamaTokens) (sampler : SamplerFn) (verifier : VerifierFn)
-  (h1 : proposals = accepted ++ rest)
   (h2 : ∀ (i : Nat) (hi : i < accepted.length), verifier { target := sampler (index + i), draft := accepted[i], position := some (index + i) } = true)
+  (h1 : proposals = accepted ++ rest := by simp_all)
   :
   (verify_step proposals sampler verifier index accumulator) = (verify_step rest sampler verifier (index + accepted.length) (accumulator ++ accepted))
   := by
@@ -149,9 +149,29 @@ theorem rejection_at_any_index_k
       have e : 0 + i = i := by omega
       rw [e]
       simp_all
-    have h := skip_approved_prefix_helper proposals [] accepted 0 (rejected :: rest) sampler verifier h1 h2'
+    have h := skip_approved_prefix_helper proposals [] accepted 0 (rejected :: rest) sampler verifier h2' h1
     rw [h]
     simp [verify_step, h3]
+
+-- 5th claim: non-empty proposals, all approved → bonus, all accepted, no rejected index, target = sampler (proposals.length)
+theorem all_approved_then_kind_is_bonus
+  (proposals : Proposals) (sampler : SamplerFn) (verifier : VerifierFn)
+  (h1 : ∀ (i : Nat) (hi : i < proposals.length), verifier { target := sampler i, draft := proposals[i], position := some i } = true)
+  (h2 : proposals ≠ []) :
+  (verify_draft_proposals proposals sampler verifier).kind = VerificationKind.bonus ∧
+  (verify_draft_proposals proposals sampler verifier).rejected_index = none ∧
+  (verify_draft_proposals proposals sampler verifier).accepted = proposals ∧
+  (verify_draft_proposals proposals sampler verifier).target = sampler proposals.length := by
+    unfold verify_draft_proposals
+    have h2' : ∀ (i : Nat) (hi : i < proposals.length),
+      verifier { target := sampler (0 + i), draft := proposals[i], position := some (0 + i) } = true := by
+      intro i hi
+      have e : 0 + i = i := by omega
+      rw [e]
+      simp_all
+    have h := skip_approved_prefix_helper proposals [] proposals 0 [] sampler verifier h2'
+    rw [h]
+    simp [verify_step, h2]
 
 end verify_draft_proposals
 
