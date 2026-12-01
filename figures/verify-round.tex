@@ -1,47 +1,37 @@
 % Sampler-agreement on a linear proposal F G H. Caption lives in thesis.tex.
+% drawn at natural size (under 15 cm), never scaled
 \begin{tikzpicture}[
   font=\small,
-  box/.style={
-    draw,
-    rounded corners=1.5pt,
-    minimum width=1.35cm,
-    minimum height=0.64cm,
-    inner sep=1pt,
-    font=\ttfamily\small,
-    anchor=center,
-  },
-  lbl/.style={anchor=east, font=\footnotesize, align=right},
+  box/.style={draw, rounded corners=1.5pt, minimum width=1.1cm,
+    minimum height=0.6cm, inner sep=1pt, font=\ttfamily\small},
+  rowlbl/.style={anchor=east, font=\small, align=right, text=inkC!80},
+  verdict/.style={font=\normalsize},
 ]
-\def\xA{5.15}
-\def\xB{6.75}
-\def\xC{8.35}
-\def\xD{9.95}
+\def\xA{4.4}\def\xB{5.9}\def\xC{7.4}\def\xD{8.9}
 
-\node[font=\bfseries\small, anchor=west] at (0.15,3.35) {%
-  Γραμμική επαλήθευση, από αριστερά προς τα δεξιά};
+% column headers: position in the batched pass
+\foreach \i/\x in {0/\xA, 1/\xB, 2/\xC, 3/\xD}
+  \node[font=\footnotesize, text=arC] at (\x,3.0) {θέση \i};
 
-\node[lbl] at (3.85,2.45) {πρόταση};
-\node[box, fill=dftC!18, draw=dftC] at (\xA,2.45) {F};
-\node[box, fill=dftC!18, draw=dftC] at (\xB,2.45) {G};
-\node[box, fill=dftC!18, draw=dftC] at (\xC,2.45) {H};
-\node[font=\footnotesize, text=arC] at (\xD,2.45) {(bonus)};
+\node[rowlbl] at (3.4,2.4) {πρόταση};
+\node[box, fill=dftC!18, draw=dftC] at (\xA,2.4) {F};
+\node[box, fill=dftC!18, draw=dftC] at (\xB,2.4) {G};
+\node[box, fill=dftC!18, draw=dftC] at (\xC,2.4) {H};
 
-\node[font=\scriptsize, text=dftC] at (\xA,1.92) {$\checkmark$ draft};
-\node[font=\scriptsize, text=dftC] at (\xB,1.92) {$\checkmark$ draft};
-\node[font=\scriptsize, text=rejC] at (\xC,1.92) {$\times$ stop};
+\node[verdict, text=dftC] at (\xA,1.75) {$\checkmark$};
+\node[verdict, text=dftC] at (\xB,1.75) {$\checkmark$};
+\node[verdict, text=rejC] at (\xC,1.75) {$\times$};
 
-\node[lbl] at (3.85,1.35) {δείγμα στόχου};
-\node[box, fill=dftC!35, draw=dftC] at (\xA,1.35) {F};
-\node[box, fill=dftC!35, draw=dftC] at (\xB,1.35) {G};
-\node[box, fill=rejC!18, draw=rejC] at (\xC,1.35) {X};
-\node[box, dashed, draw=arC, text=arC] at (\xD,1.35) {---};
+\node[rowlbl] at (3.4,1.1) {δείγμα στόχου\\[-1pt]{\footnotesize(ένα \texttt{llama\_decode})}};
+\node[box, fill=dftC!35, draw=dftC] at (\xA,1.1) {F};
+\node[box, fill=dftC!35, draw=dftC] at (\xB,1.1) {G};
+\node[box, fill=rejC!15, draw=rejC] at (\xC,1.1) {X};
+\node[box, dashed, draw=arC, text=arC, font=\footnotesize] at (\xD,1.1) {bonus};
 
-\draw[tgtC, thick] (\xA-0.72,0.78) -- (\xC+0.72,0.78);
-\node[font=\footnotesize, text=tgtC, anchor=east] at (3.85,0.78) {%
-  ένα \texttt{llama\_decode}};
+\node[rowlbl] at (3.4,-0.1) {εκπομπή};
+\node[box, fill=dftC!35, draw=dftC] at (\xA,-0.1) {F};
+\node[box, fill=dftC!35, draw=dftC] at (\xB,-0.1) {G};
+\node[box, fill=rejC!15, draw=rejC] at (\xC,-0.1) {X};
 
-\node[lbl] at (3.85,0.20) {εκπομπή};
-\node[box, fill=dftC!35, draw=dftC] at (\xA,0.20) {F};
-\node[box, fill=dftC!35, draw=dftC] at (\xB,0.20) {G};
-\node[box, fill=rejC!18, draw=rejC] at (\xC,0.20) {X};
+\draw[inkC!25] (\xA-0.7,0.5) -- (\xD+0.7,0.5);
 \end{tikzpicture}

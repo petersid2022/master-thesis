@@ -1,4 +1,3 @@
-% print layout: chapters open on right-hand pages
 \documentclass[a4paper,12pt,twoside,openright]{report}
 
 \usepackage{amsmath}
@@ -60,6 +59,39 @@
 \definecolor{bonC}{HTML}{6B46C1}
 \definecolor{arC}{HTML}{718096}
 \definecolor{inkC}{HTML}{1A202C}
+\definecolor{ngC}{HTML}{B7791F}
+
+% shared look of every plot: open axes, light grid, fonts at their real size
+% (figures are drawn at \linewidth, never scaled with \resizebox)
+\tikzset{arline/.style={inkC, dashed, thick}}
+\pgfplotsset{
+  thesis axis/.style={
+    scale only axis,
+    axis lines*=left,
+    axis line style={inkC!60},
+    tick style={inkC!60},
+    major tick length=3pt,
+    tick label style={font=\footnotesize},
+    label style={font=\small},
+    title style={font=\small\bfseries},
+    ymajorgrids, grid style={inkC!10},
+    legend style={font=\footnotesize, draw=none, fill=none, legend columns=-1,
+      /tikz/every even column/.append style={column sep=0.6cm},
+      /tikz/every odd column/.append style={column sep=0.12cm}},
+    legend cell align=left,
+  },
+  thesis bars base/.style={
+    thesis axis, area legend,
+    xtick style={draw=none},
+    every axis plot/.append style={fill opacity=0.9},
+    error bars/error bar style={inkC!75, line width=0.6pt},
+    error bars/error mark options={rotate=90, mark size=1.8pt, inkC!75},
+  },
+  thesis bars/.style={ybar, thesis bars base},
+  % the AR baseline value sits on the y axis instead of inside the plot
+  ar tick/.style={extra y ticks={#1}, extra y tick labels={{AR $#1$}},
+    extra y tick style={grid=none, tick label style={font=\scriptsize\bfseries, text=inkC}}},
+}
 \usepackage{listings}
 \usepackage{placeins}
 \usepackage[autostyle]{csquotes}
@@ -853,11 +885,15 @@ Transformer μπορεί να υπολογίσει όλες αυτές τις κ
 
 \begin{figure}[htbp]
   \centering
-  \resizebox{\linewidth}{!}{\input{figures/ar-vs-spec}}
-  \caption{Αυτοπαλινδρομικό decode και κερδοσκοπική επαλήθευση. Επάνω: κάθε
-    νέο token απαιτεί χωριστό πέρασμα του στόχου. Κάτω: ο drafter προτείνει ένα
-    μπλοκ· ο στόχος επαληθεύει σε ένα batched πέρασμα και σταματά στην πρώτη
-  απόρριψη. Τα αποδεκτά tokens είναι δείγματα του στόχου, όχι προσέγγιση.}
+  \input{figures/ar-vs-spec}
+  \caption{Αυτοπαλινδρομικό decode και κερδοσκοπική επαλήθευση. (α)~Κάθε
+    νέο token απαιτεί χωριστό πέρασμα του στόχου, που διαβάζει σχεδόν όλα τα
+    βάρη για ένα μόνο token. (β)~Ο drafter προτείνει \(d_1,\dots,d_4\) και ο
+    στόχος τα βαθμολογεί όλα σε ένα batched πέρασμα. Τα \(d_1,d_2\) γίνονται
+    δεκτά· στο \(d_3\) ο στόχος διαφωνεί, εκπέμπει στη θέση του τη διόρθωση
+    \(x\) και ο γύρος σταματά, οπότε το \(d_4\) δεν χρησιμοποιείται. Ο
+    στόχος τρέχει σε κάθε γύρο και όλα τα εκπεμπόμενα tokens είναι δικά του
+    δείγματα· το κέρδος είναι περισσότερα tokens ανά ανάγνωση των βαρών του.}
   \label{fig:ar-vs-spec}
 \end{figure}
 
@@ -1546,11 +1582,13 @@ token δεξιότερα του \(H\) ταυτιζόταν τυχαία με τ�
 
 \begin{figure}[htbp]
   \centering
-  \resizebox{\linewidth}{!}{\input{figures/verify-round}}
-  \caption{Ένας γύρος με τον κανόνα ταύτισης στο \texttt{spectre}. Η πρόταση
-    \(F\,G\,H\) επαληθεύεται από αριστερά προς τα δεξιά. Στη θέση του \(H\) ο
-    στόχος δειγματοληπτεί \(X\neq H\): εκπέμπονται \(F\), \(G\) και η διόρθωση
-  \(X\). Το bonus δείγμα υπάρχει μόνον όταν συμφωνεί ολόκληρη η πρόταση.}
+  \input{figures/verify-round}
+  \caption{Ένας γύρος με τον κανόνα ταύτισης στο \texttt{spectre}. Όλα τα
+    δείγματα του στόχου προέρχονται από το ίδιο batched πέρασμα, και η πρόταση
+    \(F\,G\,H\) ελέγχεται από αριστερά προς τα δεξιά. Στη θέση του \(H\) ο
+    στόχος δειγματοληπτεί \(X\neq H\): εκπέμπονται \(F\), \(G\) και η
+    διόρθωση \(X\). Το bonus της θέσης~\(3\) λαμβάνεται μόνον όταν συμφωνεί
+    ολόκληρη η πρόταση, οπότε εδώ δεν χρησιμοποιείται.}
   \label{fig:verify-round}
 \end{figure}
 
@@ -2118,7 +2156,7 @@ logits σε κάθε θέση. Μέχρι τότε, οι διαφορές tok/s 
 
 \begin{figure}[htbp]
   \centering
-  \resizebox{\linewidth}{!}{\input{figures/campaign-metrics}}
+  \input{figures/campaign-metrics}
   \caption{Ίδια καμπάνια με τον Πίνακα~\ref{tab:campaign}: ρυθμαπόδοση και
     ενέργεια decode συναρτήσει του \(n_{\max}\), ανά διαδρομή. Η διακεκομμένη
     γραμμή είναι η AR βάση· οι γραμμές σφάλματος είναι μία τυπική απόκλιση
@@ -2195,17 +2233,17 @@ drafter δεν γίνεται χειρότερος σε μακρύτερες π�
 
 \begin{figure}[htbp]
   \centering
-  \resizebox{\linewidth}{!}{\input{figures/token-mix}}
-  \caption{Σύνθεση των \(256\) εκπεμπόμενων tokens ανά εκτέλεση. M\(k\) είναι
-    η model-only με \(n_{\max}=k\), H\(k\) η υβριδική και N\(k\) η
-    n-gram-only. Η φέτα \texttt{ar} στις κερδοσκοπικές εκτελέσεις είναι
-    γύροι χωρίς πρόταση, όχι η αυτοπαλινδρομική βάση.}
+  \input{figures/token-mix}
+  \caption{Σύνθεση των \(256\) εκπεμπόμενων tokens ανά εκτέλεση· οι αριθμοί
+    κάτω από τις στήλες είναι το \(n_{\max}\). Η φέτα \texttt{ar} στις
+    κερδοσκοπικές εκτελέσεις είναι γύροι χωρίς πρόταση, όχι η
+    αυτοπαλινδρομική βάση.}
   \label{fig:token-mix}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \resizebox{\linewidth}{!}{\input{figures/rounds-n8}}
+  \input{figures/rounds-n8}
   \caption{Πλήθος αποδεκτών draft tokens ανά κερδοσκοπικό γύρο, για
     \(n_{\max}=8\). Η στήλη στο \(0\) είναι γύροι που απορρίφθηκαν στην
     πρώτη θέση· η στήλη στο \(8\) είναι πλήρης αποδοχή του μπλοκ.}
@@ -2250,7 +2288,7 @@ drafter δεν γίνεται χειρότερος σε μακρύτερες π�
 
 \begin{figure}[htbp]
   \centering
-  \resizebox{\linewidth}{!}{\input{figures/rejection-sweep}}
+  \input{figures/rejection-sweep}
   \caption{Καμπάνια~Β, ίδια δεδομένα με τον Πίνακα~\ref{tab:rules}. Τα (α)
     και (β) εξαρτώνται μόνο από τον κανόνα· τα (γ) και (δ) περιλαμβάνουν και
     το κόστος της σημερινής υλοποίησης του κανόνα λόγου, που κατασκευάζει τις
