@@ -15,7 +15,6 @@ results/spectre/
 spectre/presentation/png/
 *.bbl*
 *.bcf*
-*.bib
 *.blg
 *.run.xml
 *.aux
