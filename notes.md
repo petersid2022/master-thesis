@@ -1647,4 +1647,248 @@ It retains the matching prefix, and at the first mismatch uses the target’s ch
     so that the model can handle any sequence of characters ever written, including typos,
     made-up words, code, and slurs, without needing an infinitely large dictionary.
 ```
+22. One speculative round in spectre, from drafting to rollback (flowchart)
+```mermaid
+    flowchart TD
+      START(["pending_token = last prompt token<br/>(the rest of the prompt is prefilled)"]) --> LOOP
+      subgraph LOOP["one speculative round"]
+        P{"--ngram ?"}
+        P -->|yes| NG["drafter: ngram_simple<br/>pattern = last N-1 accepted tokens + pending<br/>find its latest earlier match in the accepted history<br/>copy up to M tokens after it"]
+        P -->|no| DM
+        NG --> USABLE{"proposal usable?<br/>non-empty, not an echo of the last N tokens,<br/>not a loop like AAAA, ABAB, ABCABC"}
+        USABLE -->|yes| TRIM
+        USABLE -->|no| DM{"--draft-model ?"}
+        DM -->|yes| DFT["drafter: draft model<br/>llama_decode on ctx_draft<br/>sample up to n_max tokens<br/>(keeps q per position for the ratio rule)"]
+        DM -->|no| EMPTY["proposal = empty<br/>this round is AR"]
+        DFT --> TRIM["cut to n_max / drop if shorter than n_min"]
+        EMPTY --> TRIM
+        TRIM --> BATCH["target batch =<br/>pending_token + proposal[0..k)"]
+        BATCH --> TGT["verifier forward pass<br/>llama_decode(ctx_target, batch)<br/>one batched eval, k+1 logit rows"]
+        TGT --> VER["verify_draft_proposals<br/>for i in 0..k-1, X = target sample at row i<br/>match rule: keep proposal[i] iff it equals X<br/>ratio rule: keep it with prob min(1, p/q)<br/>stop at the first reject"]
+        VER --> KIND{what happened?}
+        KIND -->|"reject at i"| COR["Correction<br/>keep proposal[0..i)<br/>emit X (match rule) or a draw<br/>from max(0, p - q) (ratio rule)"]
+        KIND -->|"all k kept"| BON["Bonus<br/>keep all k drafts<br/>emit the sample at row k, free"]
+        KIND -->|"k = 0"| AR["Autoregressive<br/>no drafts<br/>emit the sample at row 0"]
+      end
+      COR --> COMMIT
+      BON --> COMMIT
+      AR --> COMMIT
+      COMMIT["append kept tokens to the KV mirror<br/>pending_token = last emitted token"]
+      COMMIT --> RM["llama_memory_seq_rm<br/>drop target KV past the keep point"]
+      RM --> EOS{"EOS or n_predict?<br/>(checked after every emitted token)"}
+      EOS -->|no| LOOP
+      EOS -->|yes| DONE(["finalize_run<br/>meta.json + tokens.csv"])
+      NOTE["ratio rule = draft-model rounds with sampling and --verify ratio (the default)<br/>match rule = --greedy, --verify match, n-gram proposals"]
+```
+23. Verifying one proposal of three tokens: who calls whom (sequence diagram)
+```mermaid
+    sequenceDiagram
+      participant D as Drafter<br/>n-gram or draft model
+      participant T as Target<br/>ctx_target
+      participant S as Target sampler<br/>greedy or top-k, top-p, temperature
+      participant V as verify_draft_proposals
+      Note over D: proposes H0 H1 H2 (not yet accepted)
+      D->>T: batch = pending, H0, H1, H2
+      T->>T: one llama_decode
+      Note over T: row 0 predicts after pending<br/>row 1 after H0, row 2 after H1, row 3 after H2
+      loop i = 0, 1, 2
+        V->>S: sample(row i)
+        S-->>V: X
+        alt Hi kept (match rule: Hi == X, ratio rule: u < p(Hi)/q(Hi))
+          V-->>V: accept Hi
+        else Hi rejected
+          V-->>V: Correction at i, stop
+        end
+      end
+      opt all three kept
+        V->>S: sample(row 3)
+        S-->>V: bonus token
+        V-->>V: Bonus: emit H0 H1 H2 + bonus
+      end
+      Note over V: match rule: the correction token is X<br/>ratio rule: it is redrawn from max(0, p - q) after the loop<br/>ratio rule only in draft-model rounds with sampling
+```
 
+## TL;DR
+
+Setup: target M_p (big), drafter M_q (small, SAME tokenizer, or n-gram)
+
+1. Prefill: target reads prompt -> KV cache -> 1st token = "pending"
+2. Draft: M_q proposes d1..dγ (autoregressive, cheap), keep q at each step
+3. Verify: target runs [pending, d1..dγ] in ONE pass
+   -> p at every position (pos i judges d(i+1), pos γ = bonus)
+   -> cost ≈ 1 token (decode is memory-bound: weights read once)
+4. Accept L->R:
+   - accept di w.p. min(1, p(di)/q(di))
+   - 1st reject: resample from norm(max(0, p-q)), STOP
+   - all accepted: +1 bonus from p at pos γ
+   => 1 .. γ+1 tokens per target pass
+5. Rollback: drop rejected KV entries (target + draft)
+6. Repeat until EOS / limit
+
+LOSSLESS: min(p,q) + max(0,p-q) = p
+  -> output ~ p exactly; drafter affects SPEED only
+  greedy: accept iff di == argmax p
+
+SPEED: α = accept rate, c = t_draft / t_target
+  E[tokens/round] = (1 - α^(γ+1)) / (1 - α)
+  cost/round      ≈ 1 + γc
+  speedup         ≈ ratio
+  high α + low c = win; bad drafter -> SLOWER than AR
+
+TERMS
+  spec. decoding = umbrella (draft -> verify)      Leviathan et al. 2023
+  spec. sampling = min(1,p/q) + residual rule      Chen et al. 2023
+  spectre = "sampler agreement" (accept iff x~p == di)
+    lossless, but α = Σ p·q  <  1 - TV(p,q) = Σ min(p,q)
+    same as canonical at greedy
+
+  Example:
+```
+  draft   | still|      p(d) = q(d) = 0.022
+  target  | now|
+  accepted 0/8
+```
+
+  The drafter sampled " still", a token it gave only 2.2%. Here's what each rule does with it:
+  - Match rule (what ran here): keep it only if the target's own roll also lands on " still", about a 2%
+    chance. It didn't, so the round got 0 of 8 accepted, even though target and drafter are the same
+    model.
+  - Ratio rule: p(d)/q(d) = 0.022/0.022 = 1, so keep it, always. With identical models, every draft is
+    accepted.
+
+  That's the whole argument for Leviathan's rule, in two rounds of your own output. It's also a perfect
+  test case: once the ratio rule works, this exact setup (GPT-2 + GPT-2, --temp 0.8) should show 100%
+  acceptance, while the match rule shows something low.
+
+## Defense: likely questions and short answers
+
+**Q: Is speculative decoding approximate?**
+No, with the right rule. The ratio rule's output is distributed exactly as
+the target's: min(p, q) + max(0, p − q) = p. The match rule is also
+lossless. Greedy parity can break on float near-ties, which is a numerics
+issue, not an approximation.
+
+**Q: Why not just use a smaller model?**
+Different output. Speculation keeps the 32B model's output and gets ~2×
+speed; switching to 0.5B changes quality completely.
+
+**Q: Why does speculation save energy and not just time?**
+Energy = power × time, and both go down: decode time roughly halves, and
+average power drops (298 W → 255 W). A plausible reason for the power drop
+is that a growing share of each round goes to the 0.5B drafter's small
+steps, which don't saturate memory bandwidth the way the 32B target does
+(at n8 drafting is ~60% of a round: ~6.4 ms per proposed token, thesis §6.2). I haven't measured that
+directly, so say "plausible" if asked.
+
+**Q: Your greedy outputs differ from AR. Isn't that a bug?**
+The divergence is at one position (164) where the two top tokens have p ≈
+0.32 each, and *every* drafter flips it the same way, including n-gram
+runs where position 164 itself was a single-token step. A logic bug would
+show up at different places for different drafters. The KV entries of
+earlier positions were computed by batched kernels with a different
+summation order. The decisive test (log the top-2 logit margin at every
+position) is in future work.
+
+**Q: Why was n-gram n2 the only identical run?**
+Before position 164 it had the fewest *positions* computed in batched
+passes: 69 (23 rounds × 3 tokens), against 110 for n4 (22 × 5) and 187 for
+n8 (mostly 9-token batches); model n2 had 177. Fewer KV entries from
+batched kernels → fewer last-digit differences → the near-tie went the
+same way as in AR. Be careful with wording: it did **not** have the fewest
+batched *rounds* (23 vs 22 and 21).
+
+**Q: Why does acceptance drop with n_max while speed rises?**
+The accept rate counts positions after the first rejection that are never
+examined. Per-position acceptance is ~0.87–0.90 at every n_max (thesis §6.2: 0.90, 0.88, 0.87). Longer
+drafts add cheap chances to get more tokens per target pass.
+
+**Q: The 14B/1.5B pair had acceptance 0.90 and was slower. Why?**
+Because the drafter's step cost relative to the target's was too high. The
+cost inequality needs both high acceptance and a cheap drafter. 14B at
+Q4_K_M is already fast, and 1.5B at Q8 is not much cheaper per step.
+
+**Q: The ratio rule accepts more but is slower at T = 0.3. Why use it?**
+At T = 0.3 the two rules accept almost the same, so the extra cost of
+rebuilding p and q over 152k tokens per position shows. At T = 0.8 the gain
+in acceptance (+12–16 points) outweighs it. A better implementation, where
+the drafter samples from the q it already built, removes most of that cost
+(future work).
+
+**Q: Why only one prompt?**
+Honest limitation, stated in the threats section. The point of the thesis
+is the controlled comparison and the measurement method; repeating it on
+more prompts is mechanical with the campaign script. The n-gram result in
+particular depends heavily on the prompt (that's the RAG point).
+
+**Q: How did you make sure the GPU measurements were clean?**
+Each run waits until no other compute process is on the GPU, the GPU is
+polled every 2 s during the run, and per-run GPU state is logged. An
+earlier contended run showed half the throughput and double the energy, so
+this matters.
+
+**Q: What does Flash Attention change?**
+Speed (~3.6% on AR) and the floating-point order of attention, so
+probabilities differ in the last digits. Under sampling that can flip a
+sample and change the text from there on; acceptance shifted slightly
+(e.g. 0.69 → 0.70), conclusions did not.
+
+**Q: How does this relate to RAG / production servers?**
+At batch 1 (local inference, edge, a single user), speculation is a clear
+win. At large batch, the idle compute is already used by other requests
+and rejected drafts cost real work, so the benefit shrinks. RAG prompts
+are the best case for lookup drafting, because the answer copies from the
+retrieved text (LLMA, prompt lookup, REST).
+
+**Q: Isn't the match rule just a worse version? Why implement it?**
+It is the simplest correct rule, needs no q at all, and was the rule of
+llama.cpp's basic speculative path until stochastic verification was added
+in 2026 (PR #27694, cited in the thesis). Having both in one binary is what
+makes the comparison in Campaign B clean: same models, same kernels, only
+the rule changes.
+
+**Q: Is Σ p·q ≤ Σ min(p, q) always true?**
+Yes, term by term: if p ≤ q then p·q ≤ p = min(p, q) because q ≤ 1, and
+symmetrically. Equality needs every term to be 0 or for p, q to be one-hot
+on the same token, which is the greedy case.
+
+**Q: What would you do with another month?**
+1) Log the top-2 logit margin to settle parity; 2) make the ratio rule
+cheap by sampling directly from the constructed q; 3) more prompts,
+including RAG-style ones; 4) adaptive draft length (AdaEDL), since per-
+position acceptance is stable but rounds are bimodal.
+
+**Q: What exactly does the Lean proof show?**
+That the verification loop keeps exactly the approved prefix: no proposals
+means an autoregressive round, a rejection at position k keeps exactly the
+first k proposals and samples the target at k, and a bonus comes only when
+every proposal is approved. It holds for any accept rule, so for both rules.
+It does not prove distribution preservation (that's Theorem 2.1 on paper),
+and the model is a hand translation of the C++, not the compiled code.
+
+## Glossary, Greek and English
+
+| Greek (thesis) | English | note |
+|---|---|---|
+| κερδοσκοπική αποκωδικοποίηση | speculative decoding | umbrella term |
+| κερδοσκοπική δειγματοληψία | speculative sampling | Chen et al.'s name for the ratio-rule algorithm |
+| μοντέλο-στόχος | target model | p |
+| πρόχειρο μοντέλο / drafter | draft model | q |
+| πρόταση (draft) | draft / proposal | the k guessed tokens |
+| γύρος | round | one draft + one verify pass |
+| επαλήθευση | verification | the batched target pass |
+| κανόνας ταύτισης | match rule | keep iff target's sample equals the draft |
+| κανόνας λόγου | ratio rule | min(1, p/q) + residual |
+| υπολειμματική κατανομή | residual distribution | norm(max(0, p − q)) |
+| αποδοχή | acceptance | per proposal (accepted / proposed) or per examined position |
+| απόσταση ολικής μεταβολής | total variation distance | 1 − Σ min(p, q) |
+| αυτοπαλινδρομική βάση | autoregressive baseline | AR |
+| εκκρεμές token | pending token | sampled, not yet decoded |
+| διόρθωση | correction | target token at the first rejection |
+| bonus | bonus token | extra token when all drafts pass |
+| ρυθμαπόδοση | throughput | tok/s |
+| καθυστέρηση | latency | ms/token |
+| κβαντισμός | quantization | Q4_K_M, Q8_0 |
+| σχεδόν ισοπαλία | near-tie | top-2 tokens almost equally likely |
+| υβριδική διαδρομή | hybrid path | n-gram first, then the model |
+| ανάκτηση | retrieval | the R in RAG |
+| παραγωγή επαυξημένη με ανάκτηση | retrieval-augmented generation | RAG (one common Greek rendering) |
