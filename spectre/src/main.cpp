@@ -1609,6 +1609,8 @@ private:
   int32_t vocabulary_target_count{};
   int32_t vocabulary_draft_count{};
 
+  std::vector<llama_token_data> candidates;
+
   //
   // last raw softmax probabilities draft has generated
   // (a bunch of p_draft)
@@ -2714,30 +2716,31 @@ private:
     return ::verify_draft_proposals(
         proposes,
         [&](std::size_t i) {
-          const llama_token target_token = llama_sampler_sample(s, c, static_cast<int32_t>(i));
-
           //
           // capture the target's probability mass on the token it just sampled (p_token)
           //
           const float *logits = llama_get_logits_ith(c, static_cast<int32_t>(i));
 
+          candidates.clear();
+
+          for (int j = 0; j < vocabulary_target_count; ++j) {
+            candidates.push_back({j, logits[j], 0.0f});
+          }
+
+          llama_token_data_array arr{candidates.data(), candidates.size(), -1, false};
+
+          // TODO: make into a helper function
+          auto n = llama_sampler_chain_n(s);
+          for (int j = 0; j < n; ++j) {
+            llama_sampler_apply(llama_sampler_chain_get(s, j), &arr);
+          }
+
+          // given the current logits, pick a token
+          const llama_token target_token = arr.data[arr.selected].id;
+
+          llama_sampler_accept(s, target_token);
+
           if (params.rejection_sampling_is_enabled()) {
-            std::vector<llama_token_data> candidate;
-            candidate.reserve(static_cast<std::size_t>(vocabulary_target_count));
-
-            for (int j = 0; j < vocabulary_target_count; ++j) {
-              candidate.push_back({j, logits[j], 0.0f});
-            }
-
-            llama_token_data_array arr{candidate.data(), candidate.size(), -1, false};
-
-            // skip the llama_sampler_init_dist
-            // TODO: make into a helper function
-            auto n = llama_sampler_chain_n(s) - 1;
-            for (int j = 0; j < n; ++j) {
-              llama_sampler_apply(llama_sampler_chain_get(s, j), &arr);
-            }
-
             std::vector<llama_token_data> survivors;
             survivors.reserve(arr.size);
 
@@ -3213,34 +3216,31 @@ private:
       // reset it so we can reuse it
       reset_batch(speculative_batch_draft);
 
-      // turn logits into one chosen token
-      // given the current logits, pick a token
-      const llama_token proposed_token = llama_sampler_sample(s, c, 0);
-
       //
       // capture the draft's probability mass on the token it just sampled (p_draft)
       //
       const float *logits = llama_get_logits_ith(c, 0);
-      auto [_, prob] = softmax(logits, proposed_token, vocabulary_draft);
-      p_drafts.push_back(prob);
+
+      candidates.clear();
+
+      for (int j = 0; j < vocabulary_draft_count; ++j) {
+        candidates.push_back({j, logits[j], 0.0f});
+      }
+
+      llama_token_data_array arr{candidates.data(), candidates.size(), -1, false};
+
+      // TODO: make into a helper function
+      auto n = llama_sampler_chain_n(s);
+      for (int j = 0; j < n; ++j) {
+        llama_sampler_apply(llama_sampler_chain_get(s, j), &arr);
+      }
+
+      // given the current logits, pick a token
+      const llama_token proposed_token = arr.data[arr.selected].id;
+
+      llama_sampler_accept(s, proposed_token);
 
       if (params.rejection_sampling_is_enabled()) {
-        std::vector<llama_token_data> candidate;
-        candidate.reserve(static_cast<std::size_t>(vocabulary_draft_count));
-
-        for (int j = 0; j < vocabulary_draft_count; ++j) {
-          candidate.push_back({j, logits[j], 0.0f});
-        }
-
-        llama_token_data_array arr{candidate.data(), candidate.size(), -1, false};
-
-        // skip the llama_sampler_init_dist
-        // TODO: make into a helper function
-        auto n = llama_sampler_chain_n(s) - 1;
-        for (int j = 0; j < n; ++j) {
-          llama_sampler_apply(llama_sampler_chain_get(s, j), &arr);
-        }
-
         std::vector<llama_token_data> survivors;
         survivors.reserve(arr.size);
 
@@ -3252,6 +3252,9 @@ private:
 
         q.push_back(survivors);
       }
+
+      auto [_, prob] = softmax(logits, proposed_token, vocabulary_draft);
+      p_drafts.push_back(prob);
 
       // make sure we don't surpass the max number of tokens to draft during speculative decoding
       if (params.max_tokens_to_draft <= static_cast<int>(result.size())) {
