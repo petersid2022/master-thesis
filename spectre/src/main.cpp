@@ -2721,10 +2721,9 @@ private:
           //
           const float *logits = llama_get_logits_ith(c, static_cast<int32_t>(i));
 
-          candidates.clear();
-
+          candidates.resize(static_cast<size_t>(vocabulary_target_count));
           for (int j = 0; j < vocabulary_target_count; ++j) {
-            candidates.push_back({j, logits[j], 0.0f});
+            candidates[static_cast<size_t>(j)] = {j, logits[j], 0.0f};
           }
 
           llama_token_data_array arr{candidates.data(), candidates.size(), -1, false};
@@ -3221,10 +3220,9 @@ private:
       //
       const float *logits = llama_get_logits_ith(c, 0);
 
-      candidates.clear();
-
+      candidates.resize(static_cast<size_t>(vocabulary_draft_count));
       for (int j = 0; j < vocabulary_draft_count; ++j) {
-        candidates.push_back({j, logits[j], 0.0f});
+        candidates[static_cast<size_t>(j)] = {j, logits[j], 0.0f};
       }
 
       llama_token_data_array arr{candidates.data(), candidates.size(), -1, false};
