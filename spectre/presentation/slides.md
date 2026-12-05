@@ -83,15 +83,17 @@ December 2026
 - Target: Qwen2.5-32B (Q4_K_M), drafter: Qwen2.5-0.5B (Q8_0)
 - 256 generated tokens, one code prompt
 - **Campaign A**: greedy, *n*<sub>max</sub> ∈ {2, 4, 8}, 3 repetitions
-- **Campaign B**: T ∈ {0.3, 0.8}, *n*<sub>max</sub> ∈ {4, 8}, 5 seeds, match vs ratio rule
+- **Campaign B**: T ∈ {0.3, 0.8}, *n*<sub>max</sub> ∈ {4, 8}, 15 seeds, match vs ratio rule
+- llama.cpp v1.1.0
 
 ---
 
 ## RQ1: same output?
 
-- One configuration (n-gram, *n*<sub>max</sub> = 2) matched the baseline exactly
-- Every other run matched up to position 164, where the top two tokens are almost tied (p ≈ 0.32 each)
-- Every drafter flips to the **same** token at the **same** position
+- Two configurations (draft model and hybrid, *n*<sub>max</sub> = 8) matched the baseline exactly
+- The rest flipped at position 199 or 221, where the top two tokens are almost tied (p ≈ 0.33 each)
+- Where it flips depends on the **batch size**, not the drafter
+- Changing only the llama.cpp version moves the flips, always at near-ties
 - Points to batched vs single-token arithmetic, not a logic bug
   (and the loop itself is proven correct)
 
@@ -101,37 +103,38 @@ December 2026
 
 | | tok/s | speedup | J/token |
 |---|---|---|---|
-| autoregressive | 30.2 | 1.00× | 9.89 |
-| draft model, *n*<sub>max</sub> = 8 | 61.8 | **2.05×** | **4.13** |
-| hybrid, *n*<sub>max</sub> = 8 | 60.6 | 2.01× | 4.22 |
-| n-gram only, *n*<sub>max</sub> = 8 | 27.5 | 0.91× | 10.65 |
+| autoregressive | 30.6 | 1.00× | 9.71 |
+| draft model, *n*<sub>max</sub> = 8 | 70.3 | **2.30×** | **3.54** |
+| hybrid, *n*<sub>max</sub> = 8 | 68.3 | 2.23× | 3.70 |
+| n-gram only, *n*<sub>max</sub> = 8 | 30.4 | 0.99× | 9.72 |
 
-- Up to 58% less energy per token
-- n-gram lookup alone is slower than the baseline, and adds nothing as a first stage
+- Up to 64% less energy per token
+- n-gram lookup alone is no faster than the baseline, and adds nothing as a first stage
 
 ---
 
 ## Why the cheap drafter wins
 
-- Acceptance **falls** with *n*<sub>max</sub> (0.84 → 0.68 → 0.56), yet speed **rises**
+- Acceptance **falls** with *n*<sub>max</sub> (0.84 → 0.71 → 0.55), yet speed **rises**
 - What decides the speedup is the drafter's cost, not its acceptance
 - A preliminary 14B / 1.5B pair accepted up to 90% and was still 0–10% slower than the baseline
+- A faster llama.cpp kernel for verify passes raised 2.09× to 2.30×, with the same acceptance
 
 ---
 
 ## RQ5: match rule vs ratio rule (campaign B)
 
-- At T = 0.8 the ratio rule accepts **12–16 points more**
-  - at *n*<sub>max</sub> = 8: 6% faster and 17% less energy per token
-- At T = 0.3 both accept almost the same
-  - the ratio rule is 10–16% slower, because it rebuilds p and q at every position
+- At T = 0.8 the ratio rule accepts **11–12 points more**
+  - 11–19% faster and 10–17% less energy per token
+- At T = 0.3 both rules perform almost the same
 - The gap grows with temperature, as the theory predicts
+- A first version sampled twice per position (+24% per round): same acceptance, no speed gain
 
 ---
 
 ## RQ4: llama.cpp
 
-- Practical obstacles: KV-cache and sampler state after a partial accept, keeping correction / bonus / autoregressive tokens apart, and `libllama` not exposing the sampler's distribution
+- Practical obstacles: KV-cache and sampler state after a partial accept, keeping correction / bonus / autoregressive tokens apart, and `llama_sampler_sample` returning only the token, not its distribution
 - Contributions to llama.cpp:
   - vocabulary checks in the `speculative` example (merged)
   - ngram-cache: save the dynamic store and fix an update bug (merged)
@@ -141,18 +144,18 @@ December 2026
 
 ## Limitations
 
-- One GPU, one model pair, one prompt
+- One GPU, one model pair, one prompt, one llama.cpp version
 - Idle power is not subtracted from the energy figures
-- The ratio rule's timings include implementation overhead
+- Timings depend on the implementation, as the ratio rule's first version showed
 - The Lean proofs cover the loop's structure, not the C++ binary itself
 
 ---
 
 ## Conclusions
 
-- With a cheap drafter, speculative decoding halved time and energy per token
-- High acceptance is not enough: the drafter's cost decides the outcome
-- The ratio rule pays off at high temperature
+- With a cheap drafter, speculative decoding more than halved time and energy per token
+- High acceptance is not enough: the cost of drafting and verifying decides the outcome
+- The ratio rule pays off at high temperature, once it samples only once per position
 - The verification loop is proven correct for any accept rule
 
 ---
@@ -160,7 +163,7 @@ December 2026
 ## Future work
 
 - Log the top-two logit margin to confirm the near-tie explanation
-- A cheaper ratio rule that does not rebuild the distributions
+- Sampling on the GPU (experimental in llama.cpp v1.1.0), for both rules
 - n-gram lookup on prompts that quote a reference text (RAG-style)
 - Adaptive *n*<sub>max</sub>
 - A Lean proof of distribution preservation
