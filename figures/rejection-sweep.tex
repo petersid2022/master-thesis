@@ -17,28 +17,28 @@
 ]
 \nextgroupplot[title={(α)~Ρυθμός αποδοχής}, ylabel={αποδεκτά / προτεινόμενα}, ymax=1, legend to name=leg:rules]
 \addplot[fill=tgtC!75, draw=tgtC, error bars/.cd, y dir=both, y explicit]
-  coordinates {(T0p3n4,0.6995) +- (0,0.0546) (T0p3n8,0.5426) +- (0,0.0293) (T0p8n4,0.5807) +- (0,0.0398) (T0p8n8,0.4058) +- (0,0.0544)};
+  coordinates {(T0p3n4,0.6948) +- (0,0.0231) (T0p3n8,0.5387) +- (0,0.0427) (T0p8n4,0.6045) +- (0,0.0408) (T0p8n8,0.4276) +- (0,0.0339)};
 \addplot[fill=dftC!75, draw=dftC, error bars/.cd, y dir=both, y explicit]
-  coordinates {(T0p3n4,0.7137) +- (0,0.0391) (T0p3n8,0.5519) +- (0,0.0452) (T0p8n4,0.7013) +- (0,0.0268) (T0p8n8,0.5640) +- (0,0.0304)};
+  coordinates {(T0p3n4,0.7132) +- (0,0.0373) (T0p3n8,0.5483) +- (0,0.0515) (T0p8n4,0.7123) +- (0,0.0426) (T0p8n8,0.5472) +- (0,0.0377)};
 \addlegendimage{line legend, arline}
 \legend{κανόνας ταύτισης (\texttt{match}), κανόνας λόγου (\texttt{ratio}), AR βάση}
 \nextgroupplot[title={(β)~Tokens ανά γύρο}, ylabel={tokens / γύρο}]
 \addplot[fill=tgtC!75, draw=tgtC, error bars/.cd, y dir=both, y explicit]
-  coordinates {(T0p3n4,3.7744) +- (0,0.2122) (T0p3n8,5.2743) +- (0,0.2123) (T0p8n4,3.3045) +- (0,0.1470) (T0p8n8,4.2198) +- (0,0.4326)};
+  coordinates {(T0p3n4,3.7555) +- (0,0.0840) (T0p3n8,5.2734) +- (0,0.3454) (T0p8n4,3.4057) +- (0,0.1635) (T0p8n8,4.3743) +- (0,0.2638)};
 \addplot[fill=dftC!75, draw=dftC, error bars/.cd, y dir=both, y explicit]
-  coordinates {(T0p3n4,3.8488) +- (0,0.1514) (T0p3n8,5.3341) +- (0,0.3881) (T0p8n4,3.7666) +- (0,0.0932) (T0p8n8,5.4776) +- (0,0.2289)};
-\nextgroupplot[title={(γ)~Ρυθμαπόδοση decode}, ylabel={tok/s}, ymax=73, ytick={0,20,40,60}, ar tick=30.2]
+  coordinates {(T0p3n4,3.8296) +- (0,0.1420) (T0p3n8,5.3302) +- (0,0.3988) (T0p8n4,3.8283) +- (0,0.1729) (T0p8n8,5.3267) +- (0,0.2961)};
+\nextgroupplot[title={(γ)~Ρυθμαπόδοση decode}, ylabel={tok/s}, ymax=86.74, ytick={0,20,40,60,80}, ar tick=30.7]
 \addplot[fill=tgtC!75, draw=tgtC, error bars/.cd, y dir=both, y explicit]
-  coordinates {(T0p3n4,58.5228) +- (0,2.7946) (T0p3n8,61.4114) +- (0,2.0685) (T0p8n4,51.5423) +- (0,1.9608) (T0p8n8,50.1237) +- (0,4.6402)};
+  coordinates {(T0p3n4,66.9798) +- (0,1.5306) (T0p3n8,70.4306) +- (0,3.9277) (T0p8n4,61.6169) +- (0,2.6294) (T0p8n8,59.8193) +- (0,3.1523)};
 \addplot[fill=dftC!75, draw=dftC, error bars/.cd, y dir=both, y explicit]
-  coordinates {(T0p3n4,52.4194) +- (0,1.8052) (T0p3n8,51.8606) +- (0,3.2608) (T0p8n4,51.3120) +- (0,1.1612) (T0p8n8,53.3434) +- (0,2.0072)};
-\draw[arline] ({rel axis cs:0,0}|-{axis cs:T0p3n4,30.1833}) -- ({rel axis cs:1,0}|-{axis cs:T0p3n4,30.1833});
-\nextgroupplot[title={(δ)~Ενέργεια decode}, ylabel={J/token}, ymax=11.36, ytick={0,2,4,6,8}, ar tick=9.9]
+  coordinates {(T0p3n4,68.0706) +- (0,2.2089) (T0p3n8,71.0579) +- (0,4.3704) (T0p8n4,68.2953) +- (0,2.7019) (T0p8n8,71.1220) +- (0,3.4114)};
+\draw[arline] ({rel axis cs:0,0}|-{axis cs:T0p3n4,30.7077}) -- ({rel axis cs:1,0}|-{axis cs:T0p3n4,30.7077});
+\nextgroupplot[title={(δ)~Ενέργεια decode}, ylabel={J/token}, ymax=11.16, ytick={0,2,4,6,8}, ar tick=9.7]
 \addplot[fill=tgtC!75, draw=tgtC, error bars/.cd, y dir=both, y explicit]
-  coordinates {(T0p3n4,4.6231) +- (0,0.2572) (T0p3n8,4.1133) +- (0,0.1761) (T0p8n4,5.2443) +- (0,0.2610) (T0p8n8,5.1340) +- (0,0.5088)};
+  coordinates {(T0p3n4,3.9345) +- (0,0.1081) (T0p3n8,3.6057) +- (0,0.2376) (T0p8n4,4.3239) +- (0,0.2234) (T0p8n8,4.2375) +- (0,0.2558)};
 \addplot[fill=dftC!75, draw=dftC, error bars/.cd, y dir=both, y explicit]
-  coordinates {(T0p3n4,4.9758) +- (0,0.2006) (T0p3n8,4.5579) +- (0,0.4292) (T0p8n4,5.0726) +- (0,0.0909) (T0p8n8,4.2779) +- (0,0.2376)};
-\draw[arline] ({rel axis cs:0,0}|-{axis cs:T0p3n4,9.8784}) -- ({rel axis cs:1,0}|-{axis cs:T0p3n4,9.8784});
+  coordinates {(T0p3n4,3.8875) +- (0,0.1505) (T0p3n8,3.5289) +- (0,0.2671) (T0p8n4,3.8881) +- (0,0.1699) (T0p8n8,3.5229) +- (0,0.1995)};
+\draw[arline] ({rel axis cs:0,0}|-{axis cs:T0p3n4,9.7008}) -- ({rel axis cs:1,0}|-{axis cs:T0p3n4,9.7008});
 \end{groupplot}
 \node[anchor=south] at ($(group c1r1.north)!0.5!(group c2r1.north)+(0,0.75cm)$)
   {\pgfplotslegendfromname{leg:rules}};
