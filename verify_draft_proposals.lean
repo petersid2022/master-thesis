@@ -53,11 +53,78 @@ where
 
 namespace verify_draft_proposals
 
+/--
+  Helper lemmas
+-/
+
+-- for any p, either every i < n is approved, or there's a k < n with all i < k approved and k rejected
+theorem across_proposals_either_all_are_approved_or_first_rejection_exists_helper
+  (proposals : Proposals) (index : Nat) (sampler : SamplerFn) (verifier : VerifierFn)
+  :
+  (
+    ∀ (i : Nat) (hi : i < proposals.length), verifier { target := sampler (index + i), draft := proposals[i], position := some (index + i) } = true
+  )
+  ∨
+  (
+    ∃ (k : Nat) (hk : k < proposals.length), (∀ (i : Nat) (hi : i < k), verifier { target := sampler (index + i), draft := proposals[i], position := some (index + i) } = true)
+      ∧
+    (verifier { target := sampler (index + k), draft := proposals[k], position := some (index + k) } = false)
+  )
+  := by
+    induction proposals generalizing index with
+    | nil =>
+      simp
+    | cons head tail ih =>
+      cases h : verifier { target := sampler index, draft := head, position := some index } with
+      | true =>
+        rcases ih (index + 1) with htail | ⟨k, hk, h_before_rejection, h_rejected⟩
+        · -- head approved, tail all approved
+          left
+          intro i hi
+          cases i with
+          | zero =>
+            simp [h]
+          | succ k =>
+            simp_all
+            have e : index + (k + 1) = index + (1 + k) := by omega
+            rw [e]
+            have m : index + (1 + k) = index + 1 + k := by omega
+            rw [m]
+            exact htail k (by simpa using hi)
+        · -- head approved, tail rejects first at k
+          right
+          refine ⟨k + 1, ?_, ?_, ?_⟩
+          · -- 1. k + 1 is inside the list
+            simpa using hk
+          · -- 2. everything before k + 1 is approved
+            intro i hi
+            cases i with
+            | zero =>
+              simp [h]
+            | succ z =>
+              simp_all
+              have e : index + (z + 1) = index + (1 + z) := by omega
+              rw [e]
+              have m : index + (1 + z) = index + 1 + z := by omega
+              rw [m]
+              exact h_before_rejection z (by omega)
+          · -- 3. k + 1 is rejected
+            simp_all
+            have e : index + (k + 1) = index + (1 + k) := by omega
+            rw [e]
+            have m : index + (1 + k) = index + 1 + k := by omega
+            rw [m]
+            exact h_rejected
+      | false =>
+        right
+        exists 0
+        simp [h]
+
 theorem skip_approved_prefix_helper
   (proposals : Proposals) (accumulator : LlamaTokens) (accepted : LlamaTokens) (index : Nat)
   (rest : LlamaTokens) (sampler : SamplerFn) (verifier : VerifierFn)
-  (h2 : ∀ (i : Nat) (hi : i < accepted.length), verifier { target := sampler (index + i), draft := accepted[i], position := some (index + i) } = true)
-  (h1 : proposals = accepted ++ rest := by simp_all)
+  (h1 : ∀ (i : Nat) (hi : i < accepted.length), verifier { target := sampler (index + i), draft := accepted[i], position := some (index + i) } = true)
+  (h2 : proposals = accepted ++ rest := by simp_all)
   :
   (verify_step proposals sampler verifier index accumulator) = (verify_step rest sampler verifier (index + accepted.length) (accumulator ++ accepted))
   := by
@@ -68,11 +135,11 @@ theorem skip_approved_prefix_helper
     | cons head tail ih =>
       simp [verify_step]
       split
-      · have h := h2 0 (by simp)
+      · have h := h1 0 (by simp)
         simp_all
       · have h := ih (accumulator ++ [head]) (index + 1) (by
           intro i' hi'
-          have h' := h2 (i' + 1) (by grind)
+          have h' := h1 (i' + 1) (by grind)
           have e : index + (i' + 1) = index + 1 + i' := by omega
           rw [e] at h'
           simpa using h'
@@ -94,15 +161,24 @@ theorem verify_step_nonzero_index_means_not_autoregressive_after_kind_helper
       · simp
       · exact ih (accepted ++ [head]) (index + 1) (by omega)
 
--- 1st claim: no proposals → the label is autoregressive
-theorem autoregressive_when_zero_proposals
+/--
+  Claims:
+    #1  : No proposals -> label is "autoregressive".
+    #2  : Rejecting draft 0 stops the round immediately, ignoring later drafts.
+    #3  : Label "autoregressive" -> there were no proposals.
+    #4  : Approving first k and rejecting k -> accepts [0..k-1], samples target from sampler[k].
+    #5<-: Non-empty proposals all approved -> bonus, all accepted, no rejected index, target = sampler[len].
+    #5->: Bonus -> all proposals were approved.
+    #6  : Accepted is always the longest contiguous approved prefix (no assumptions).
+-/
+
+theorem first_claim_autoregressive_when_zero_proposals
   (proposals : Proposals) (sampler : SamplerFn) (verifier : VerifierFn) (hypothesis : proposals = []) :
   (verify_draft_proposals proposals sampler verifier).kind = VerificationKind.autoregressive := by
     rw [hypothesis]
     simp [verify_draft_proposals, verify_step]
 
--- 2nd claim: if the verifier refuses the first draft, the round stops, whatever it would have said about later drafts
-theorem stops_at_first_rejection
+theorem second_claim_stops_at_first_rejection
   (proposals : Proposals) (sampler : SamplerFn) (verifier : VerifierFn)
   (h1 : proposals = proposal :: rest)
   (h2 : ∀ s : VerificationState, s.draft ≠ s.target → verifier s = false)
@@ -113,8 +189,7 @@ theorem stops_at_first_rejection
   (verify_draft_proposals proposals sampler verifier).target = sampler 0 := by
     simp [h1, h2, h3, verify_draft_proposals, verify_step]
 
--- 3rd claim: the label is autoregressive → there were no proposals
-theorem autoregressive_so_no_proposals
+theorem third_claim_autoregressive_so_no_proposals
   (proposals : Proposals) (sampler : SamplerFn) (verifier : VerifierFn)
   (h : ∃ r : VerificationResults, verify_draft_proposals proposals sampler verifier = r ∧ r.kind = VerificationKind.autoregressive) :
   proposals = [] := by
@@ -130,11 +205,12 @@ theorem autoregressive_so_no_proposals
       dsimp only at hypothesis_r_kind_is_ar
       split at hypothesis_r_kind_is_ar
       · simp at hypothesis_r_kind_is_ar
-      · exact (verify_step_nonzero_index_means_not_autoregressive_after_kind_helper tail [head] 1 sampler verifier (by omega)) hypothesis_r_kind_is_ar
+      · exact
+      (verify_step_nonzero_index_means_not_autoregressive_after_kind_helper tail [head] 1 sampler verifier (by omega)) hypothesis_r_kind_is_ar
 
--- 4th claim: verifier approves first k proposals, rejects proposal k (correction), accepted list is first k proposals, target = sampler k
-theorem rejection_at_any_index_k
-  (proposals : Proposals) (accepted : LlamaTokens) (rest : LlamaTokens) (rejected : LlamaToken) (sampler : SamplerFn) (verifier : VerifierFn)
+theorem fourth_claim_rejection_at_any_index_k
+  (proposals : Proposals) (accepted : LlamaTokens) (rest : LlamaTokens) (rejected : LlamaToken)
+  (sampler : SamplerFn) (verifier : VerifierFn)
   (h1 : proposals = accepted ++ rejected :: rest)
   (h2 : ∀ (i : Nat) (hi : i < accepted.length), verifier { target := sampler i, draft := accepted[i], position := some i } = true)
   (h3 : verifier { target := sampler accepted.length, draft := rejected, position := some accepted.length } = false) :
@@ -153,8 +229,7 @@ theorem rejection_at_any_index_k
     rw [h]
     simp [verify_step, h3]
 
--- 5th claim: non-empty proposals, all approved → bonus, all accepted, no rejected index, target = sampler (proposals.length)
-theorem all_approved_then_kind_is_bonus
+theorem fifth_claim_all_approved_then_kind_is_bonus
   (proposals : Proposals) (sampler : SamplerFn) (verifier : VerifierFn)
   (h1 : ∀ (i : Nat) (hi : i < proposals.length), verifier { target := sampler i, draft := proposals[i], position := some i } = true)
   (h2 : proposals ≠ []) :
@@ -172,6 +247,96 @@ theorem all_approved_then_kind_is_bonus
     have h := skip_approved_prefix_helper proposals [] proposals 0 [] sampler verifier h2'
     rw [h]
     simp [verify_step, h2]
+
+theorem fifth_claim_kind_is_bonus_then_all_proposals_are_accepted
+  (proposals : Proposals) (sampler : SamplerFn) (verifier : VerifierFn)
+  (hypothesis : ∃ r : VerificationResults, verify_draft_proposals proposals sampler verifier = r ∧ r.kind = VerificationKind.bonus) :
+  (∀ (i : Nat) (hi : i < proposals.length), verifier { target := sampler (i), draft := proposals[i], position := some (i) } = true) := by
+    cases h : across_proposals_either_all_are_approved_or_first_rejection_exists_helper proposals 0 sampler verifier with
+    | inl h_accepted_all =>
+      intro i hi
+      simpa using h_accepted_all i hi
+    | inr h_accepted_up_until_k =>
+      rcases across_proposals_either_all_are_approved_or_first_rejection_exists_helper proposals 0 sampler verifier with h_all | ⟨k, hk, h_before_rejection, h_rejected_at_k⟩
+      · -- all approved
+        intro i hi
+        simpa using h_all i hi
+      · -- first rejection at k: impossible, the kind would be correction
+        exfalso
+        obtain ⟨result, h_result, h_result_kind⟩ := hypothesis
+        -- cut the list in three: before k, the rejected draft, after it
+        have h_split : proposals = proposals.take k ++ proposals[k] :: proposals.drop (k + 1) := by
+          simp
+        -- the 'before' part has length k
+        have h_len : (proposals.take k).length = k := by
+          simp
+          omega
+        have h4 := fourth_claim_rejection_at_any_index_k proposals (proposals.take k) (proposals.drop (k + 1)) proposals[k] sampler verifier h_split
+          (by
+            intro i hi
+            rw [h_len] at hi
+            simpa using h_before_rejection i hi
+          )
+          (by
+            rw [h_len]
+            simpa using h_rejected_at_k
+          )
+        rw [h_result, h_result_kind] at h4
+        exact absurd h4.1 (by decide)
+
+theorem sixth_claim_accepted_is_longest_approved_prefix
+  (proposals : Proposals) (sampler : SamplerFn) (verifier : VerifierFn) :
+  (∃ (k : Nat) (hk : k ≤ proposals.length),
+  (verify_draft_proposals proposals sampler verifier).accepted = proposals.take k ∧
+  (∀ (i : Nat) (hi : i < k), verifier { target := sampler (i), draft := proposals[i], position := some (i) } = true) ∧
+  (∀ (h_next : k < proposals.length), verifier { target := sampler (k), draft := proposals[k], position := some (k) } = false)) := by
+    rcases across_proposals_either_all_are_approved_or_first_rejection_exists_helper proposals 0 sampler verifier with h_all | ⟨k, hk, h_before_rejection, h_rejected_at_k⟩
+    · -- all approved: k is the whole length
+      refine ⟨proposals.length, Nat.le_refl _, ?_, ?_, ?_⟩
+      · -- accepted = take length
+        cases proposals with
+        | nil =>
+          simp [verify_draft_proposals, verify_step]
+        | cons head tail =>
+          have h_all' : ∀ (i : Nat) (hi : i < (head :: tail).length),
+            verifier { target := sampler (i), draft := (head :: tail)[i], position := some (i) } = true := by
+            intro i hi
+            simpa using h_all i hi
+          have h5 := fifth_claim_all_approved_then_kind_is_bonus (head :: tail) sampler verifier h_all' (by simp)
+          simpa using h5.2.2.1
+      · -- all i < length approved
+        intro i hi
+        simpa using h_all i hi
+      · -- next draft is rejected
+        intro h
+        omega
+    · -- first rejection at k
+      have h_split : proposals = proposals.take k ++ proposals[k] :: proposals.drop (k + 1) := by
+          simp
+
+      have h_len : (proposals.take k).length = k := by
+        simp
+        omega
+
+      have h4 := fourth_claim_rejection_at_any_index_k proposals (proposals.take k) (proposals.drop (k + 1)) proposals[k] sampler verifier h_split
+        (by
+          intro i hi
+          rw [h_len] at hi
+          simpa using h_before_rejection i hi
+        )
+        (by
+          rw [h_len]
+          simpa using h_rejected_at_k
+        )
+
+      refine ⟨k, by omega, ?_, ?_, ?_⟩
+      · exact h4.2.2.1 -- accepted = take k
+      · -- all i < k approved
+        intro i hi
+        simpa using h_before_rejection i hi
+      · -- draft k rejected
+        intro _
+        simpa using h_rejected_at_k
 
 end verify_draft_proposals
 
