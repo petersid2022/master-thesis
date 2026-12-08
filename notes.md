@@ -960,7 +960,9 @@ TERMS
 - no proposals -> AR round
 - rejection at k -> keeps first k proposals, samples target at k
 - all approved -> bonus
-- converse (bonus -> all approved) + "covers every case": not proven yet (#5->, #6)
+- bonus -> all approved (the converse)
+- every proposal is either fully approved or has a first rejection, so the cases cover every input
+- accepted = the longest approved prefix, with no assumptions on the input
 - NOT distribution preservation (that's Thm 2.1, on paper)
 - model = hand translation of the C++, not the compiled code
 

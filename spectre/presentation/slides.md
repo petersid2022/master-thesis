@@ -70,6 +70,7 @@ December 2026
 
 - One loop, shared by every drafter and both rules
 - Modelled in the Lean 4 proof assistant; proven **for any accept rule**:
+  - it keeps exactly the longest approved prefix, for every input
   - the round is autoregressive if and only if there were no proposals
   - a rejection at position *k* accepts exactly the first *k* proposals
   - a bonus token appears only when every proposal is accepted
