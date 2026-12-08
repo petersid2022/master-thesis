@@ -124,6 +124,7 @@
   booktitle = {International Conference on Machine Learning},
   year      = {2023},
   eprint    = {2211.17192},
+  eprinttype = {arXiv},
 }
 
 @article{chen2023accelerating,
@@ -141,12 +142,11 @@
   year    = {2023},
 }
 
-@article{saxena2023prompt,
+@online{saxena2023prompt,
   author  = {Saxena, Apoorv},
   title   = {Prompt Lookup Decoding},
   year    = {2023},
   url     = {https://github.com/apoorvumang/prompt-lookup-decoding},
-  note    = {Blog post / implementation},
 }
 
 @article{cai2024medusa,
@@ -197,6 +197,7 @@
                Speech Processing Workshop},
   year      = {2024},
   eprint    = {2410.18351},
+  eprinttype = {arXiv},
 }
 
 @article{huang2024specdecpp,
@@ -221,7 +222,6 @@
   title   = {Speculative Speculative Decoding},
   journal = {arXiv preprint arXiv:2603.03251},
   year    = {2026},
-  note    = {Preprint},
 }
 
 @article{compileredge2026,
@@ -231,7 +231,6 @@
              Inference on Heterogeneous Edge Devices},
   journal = {arXiv preprint arXiv:2602.08060},
   year    = {2026},
-  note    = {Preprint},
 }
 
 @article{frantar2023gptq,
@@ -314,7 +313,6 @@
   author       = {{anujj}},
   title        = {{CUDA}: few-row {MMQ} for {BS} 2-24},
   howpublished = {llama.cpp pull request \#31533, commit \texttt{0fb8f1577}, \url{https://github.com/ggml-org/llama.cpp/pull/31533}},
-  year         = {2026},
   note         = {Merged 12 November 2026},
 }
 
@@ -322,7 +320,6 @@
   author       = {Gonegandla, Pranesh},
   title        = {spec: add probabilistic sampling for simple draft and {MTP}},
   howpublished = {llama.cpp pull request \#27694, commit \texttt{1fb7ef3e3}, \url{https://github.com/ggml-org/llama.cpp/pull/27694}},
-  year         = {2026},
   note         = {Merged 2 October 2026},
 }
 
@@ -334,13 +331,11 @@
   year      = {2020},
 }
 
-@misc{yang2023llma,
+@article{yang2023llma,
   author        = {Yang, Nan and Ge, Tao and Wang, Liang and Jiao, Binxing and Jiang, Daxin and Yang, Linjun and Majumder, Rangan and Wei, Furu},
   title         = {Inference with Reference: Lossless Acceleration of Large Language Models},
   year          = {2023},
-  eprint        = {2304.04487},
-  archiveprefix = {arXiv},
-  primaryclass  = {cs.CL},
+  journal       = {arXiv preprint arXiv:2304.04487},
 }
 
 @inproceedings{he2024rest,
@@ -376,29 +371,24 @@
   archivePrefix = {arXiv},
 }
 
-@misc{yao2024cacheblend,
+@article{yao2024cacheblend,
   author        = {Yao, Jiayi and Li, Hanchen and Liu, Yuhan and Ray, Siddhant and Cheng, Yihua and Zhang, Qizheng and Du, Kuntai and Lu, Shan and Jiang, Junchen},
   title         = {{CacheBlend}: Fast Large Language Model Serving for {RAG} with Cached Knowledge Fusion},
   year          = {2024},
-  eprint        = {2405.16444},
-  archiveprefix = {arXiv},
-  primaryclass  = {cs.LG},
+  journal       = {arXiv preprint arXiv:2405.16444},
 }
 
-@misc{jin2024ragcache,
+@article{jin2024ragcache,
   author        = {Jin, Chao and Zhang, Zili and Jiang, Xuanlin and Liu, Fangyue and Liu, Xin and Liu, Xuanzhe and Jin, Xin},
   title         = {{RAGCache}: Efficient Knowledge Caching for Retrieval-Augmented Generation},
   year          = {2024},
-  eprint        = {2404.12457},
-  archiveprefix = {arXiv},
-  primaryclass  = {cs.DC},
+  journal       = {arXiv preprint arXiv:2404.12457},
 }
 
 @misc{llamacpp-pr22055,
   author       = {Sideris, Petros},
   title        = {spec: save the dynamic ngram cache file},
   howpublished = {llama.cpp pull request \#22055, commit \texttt{83c2d012a}, \url{https://github.com/ggml-org/llama.cpp/pull/22055}},
-  year         = {2026},
   note         = {Merged 20 October 2026},
 }
 
@@ -406,7 +396,6 @@
   author       = {Sideris, Petros},
   title        = {spec: fix vocab compat checks in spec example},
   howpublished = {llama.cpp pull request \#22426, commit \texttt{b42c7fa5b}, \url{https://github.com/ggml-org/llama.cpp/pull/22426}},
-  year         = {2026},
   note         = {Merged 30 April 2026},
 }
 
@@ -414,7 +403,6 @@
   author       = {Sideris, Petros},
   title        = {spec: allow for multiple spec types (chains of speculators)},
   howpublished = {llama.cpp pull request \#22546, \url{https://github.com/ggml-org/llama.cpp/pull/22546}},
-  year         = {2026},
   note         = {Closed 11 May 2026, superseded by \#22838},
 }
 
@@ -422,7 +410,6 @@
   author       = {Gerganov, Georgi},
   title        = {spec: parallel drafting support},
   howpublished = {llama.cpp pull request \#22838, \url{https://github.com/ggml-org/llama.cpp/pull/22838}},
-  year         = {2026},
   note         = {Merged 11 May 2026},
 }
 
@@ -471,4 +458,25 @@
              Decoding in {LLMs}},
   journal = {arXiv preprint arXiv:2411.01076},
   year    = {2024},
+}
+
+@incollection{howard1980formulae,
+  author    = {Howard, William A.},
+  title     = {The Formulae-as-Types Notion of Construction},
+  booktitle = {To {H. B. Curry}: Essays on Combinatory Logic, Lambda Calculus and Formalism},
+  editor    = {Seldin, Jonathan P. and Hindley, J. Roger},
+  publisher = {Academic Press},
+  pages     = {479--490},
+  year      = {1980}
+}
+
+@article{wadler2015propositions,
+  author  = {Wadler, Philip},
+  title   = {Propositions as Types},
+  journal = {Communications of the ACM},
+  volume  = {58},
+  number  = {12},
+  pages   = {75--84},
+  year    = {2015},
+  doi     = {10.1145/2699407}
 }
